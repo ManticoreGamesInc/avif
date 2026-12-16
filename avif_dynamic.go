@@ -98,7 +98,7 @@ func decodeDynamic(r io.Reader, configOnly, decodeAll bool, limits DecodeLimits)
 			return nil, cfg, fmt.Errorf("%w: %s", ErrDecode, toStr(decoder.Diag))
 		}
 
-		if int(decoder.Image.Width) != cfg.Width || int(decoder.Image.Height) != cfg.Height || decoder.Image.Depth != depth {
+		if decoder.Image.Depth != depth {
 			return nil, cfg, ErrDecode
 		}
 

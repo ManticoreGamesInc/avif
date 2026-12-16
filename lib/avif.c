@@ -66,7 +66,7 @@ int decode(uint8_t *avif_in, int avif_in_size, int config_only, int decode_all, 
     }
 
     while((result = avifDecoderNextImage(decoder)) == AVIF_RESULT_OK) {
-        if(decoder->image->width != *width || decoder->image->height != *height || decoder->image->depth != *depth) {
+        if(decoder->image->depth != *depth) {
             avifDecoderDestroy(decoder);
             return 0;
         }

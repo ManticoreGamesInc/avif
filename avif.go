@@ -55,7 +55,7 @@ type Options struct {
 	Limits DecodeLimits
 }
 
-// DecodeLimits are the decoding limits, zero means the libavif default.
+// DecodeLimits are the decoding limits, zero limits mean the libavif default.
 type DecodeLimits struct {
 	// MaxPixels is the maximum number of pixels in an image or frame.
 	MaxPixels uint32
@@ -63,7 +63,7 @@ type DecodeLimits struct {
 	MaxDimension uint32
 	// MaxFrames is the maximum number of frames.
 	MaxFrames uint32
-	// Strict enables the libavif strict checks.
+	// Strict enables the libavif strict checks, false keeps them off.
 	Strict bool
 }
 
