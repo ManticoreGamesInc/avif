@@ -3,6 +3,7 @@ package avif
 import (
 	"bytes"
 	_ "embed"
+	"errors"
 	"fmt"
 	"image"
 	"image/jpeg"
@@ -22,7 +23,7 @@ var testAvif10 []byte
 var testAvifAnim []byte
 
 func TestDecode(t *testing.T) {
-	img, _, err := decode(bytes.NewReader(testAvif8), false, false)
+	img, _, err := decode(bytes.NewReader(testAvif8), false, false, DecodeLimits{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +41,7 @@ func TestDecode(t *testing.T) {
 }
 
 func TestDecode10(t *testing.T) {
-	img, _, err := decode(bytes.NewReader(testAvif10), false, false)
+	img, _, err := decode(bytes.NewReader(testAvif10), false, false, DecodeLimits{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +64,7 @@ func TestDecodeDynamic(t *testing.T) {
 		t.Skip()
 	}
 
-	img, _, err := decodeDynamic(bytes.NewReader(testAvif8), false, false)
+	img, _, err := decodeDynamic(bytes.NewReader(testAvif8), false, false, DecodeLimits{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +87,7 @@ func TestDecode10Dynamic(t *testing.T) {
 		t.Skip()
 	}
 
-	img, _, err := decodeDynamic(bytes.NewReader(testAvif10), false, false)
+	img, _, err := decodeDynamic(bytes.NewReader(testAvif10), false, false, DecodeLimits{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +105,7 @@ func TestDecode10Dynamic(t *testing.T) {
 }
 
 func TestDecodeAnim(t *testing.T) {
-	ret, _, err := decode(bytes.NewReader(testAvifAnim), false, true)
+	ret, _, err := decode(bytes.NewReader(testAvifAnim), false, true, DecodeLimits{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +132,7 @@ func TestDecodeAnimDynamic(t *testing.T) {
 		t.Skip()
 	}
 
-	ret, _, err := decodeDynamic(bytes.NewReader(testAvifAnim), false, true)
+	ret, _, err := decodeDynamic(bytes.NewReader(testAvifAnim), false, true, DecodeLimits{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,6 +150,50 @@ func TestDecodeAnimDynamic(t *testing.T) {
 		if err != nil {
 			t.Error(err)
 		}
+	}
+}
+
+func TestDecodeLimits(t *testing.T) {
+	tests := []struct {
+		name    string
+		data    []byte
+		limits  DecodeLimits
+		wantErr bool
+	}{
+		{"default", testAvif8, DecodeLimits{}, false},
+		{"pixels", testAvif8, DecodeLimits{MaxPixels: 512 * 512}, false},
+		{"pixels exceeded", testAvif8, DecodeLimits{MaxPixels: 512*512 - 1}, true},
+		{"dimension", testAvif8, DecodeLimits{MaxDimension: 512}, false},
+		{"dimension exceeded", testAvif8, DecodeLimits{MaxDimension: 511}, true},
+		{"frames", testAvifAnim, DecodeLimits{MaxFrames: 17}, false},
+		{"frames exceeded", testAvifAnim, DecodeLimits{MaxFrames: 16}, true},
+		{"strict", testAvif8, DecodeLimits{Strict: true}, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := DecodeAll(bytes.NewReader(tt.data), Options{Limits: tt.limits})
+			if (err != nil) != tt.wantErr {
+				t.Errorf("got %v, want error %v", err, tt.wantErr)
+			}
+
+			_, err = Decode(bytes.NewReader(tt.data), Options{Limits: tt.limits})
+			if (err != nil) != tt.wantErr {
+				t.Errorf("Decode: got %v, want error %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestDecodeCorruptFrame(t *testing.T) {
+	data := bytes.Clone(testAvifAnim)
+	for i := len(data) - 300; i < len(data); i++ {
+		data[i] = 0xff
+	}
+
+	_, err := DecodeAll(bytes.NewReader(data))
+	if !errors.Is(err, ErrDecode) {
+		t.Errorf("got %v, want %v", err, ErrDecode)
 	}
 }
 
@@ -189,7 +234,7 @@ func TestImageDecodeAnim(t *testing.T) {
 }
 
 func TestDecodeConfig(t *testing.T) {
-	_, cfg, err := decode(bytes.NewReader(testAvif8), true, false)
+	_, cfg, err := decode(bytes.NewReader(testAvif8), true, false, DecodeLimits{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -209,7 +254,7 @@ func TestDecodeConfigDynamic(t *testing.T) {
 		t.Skip()
 	}
 
-	_, cfg, err := decodeDynamic(bytes.NewReader(testAvif8), true, false)
+	_, cfg, err := decodeDynamic(bytes.NewReader(testAvif8), true, false, DecodeLimits{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -322,7 +367,7 @@ func TestEncodeSync(t *testing.T) {
 
 func BenchmarkDecode(b *testing.B) {
 	for i := 0; i < b.N; i++ {
-		_, _, err := decode(bytes.NewReader(testAvif8), false, false)
+		_, _, err := decode(bytes.NewReader(testAvif8), false, false, DecodeLimits{})
 		if err != nil {
 			b.Error(err)
 		}
@@ -336,7 +381,7 @@ func BenchmarkDecodeDynamic(b *testing.B) {
 	}
 
 	for i := 0; i < b.N; i++ {
-		_, _, err := decodeDynamic(bytes.NewReader(testAvif8), false, false)
+		_, _, err := decodeDynamic(bytes.NewReader(testAvif8), false, false, DecodeLimits{})
 		if err != nil {
 			b.Error(err)
 		}
@@ -345,7 +390,7 @@ func BenchmarkDecodeDynamic(b *testing.B) {
 
 func BenchmarkDecodeConfig(b *testing.B) {
 	for i := 0; i < b.N; i++ {
-		_, _, err := decode(bytes.NewReader(testAvif8), true, false)
+		_, _, err := decode(bytes.NewReader(testAvif8), true, false, DecodeLimits{})
 		if err != nil {
 			b.Error(err)
 		}
@@ -359,7 +404,7 @@ func BenchmarkDecodeConfigDynamic(b *testing.B) {
 	}
 
 	for i := 0; i < b.N; i++ {
-		_, _, err := decodeDynamic(bytes.NewReader(testAvif8), true, false)
+		_, _, err := decodeDynamic(bytes.NewReader(testAvif8), true, false, DecodeLimits{})
 		if err != nil {
 			b.Error(err)
 		}

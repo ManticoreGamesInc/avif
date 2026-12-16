@@ -16,7 +16,7 @@ import (
 	"github.com/ebitengine/purego"
 )
 
-func decodeDynamic(r io.Reader, configOnly, decodeAll bool) (*AVIF, image.Config, error) {
+func decodeDynamic(r io.Reader, configOnly, decodeAll bool, limits DecodeLimits) (*AVIF, image.Config, error) {
 	var err error
 	var cfg image.Config
 	var data []byte
@@ -32,6 +32,22 @@ func decodeDynamic(r io.Reader, configOnly, decodeAll bool) (*AVIF, image.Config
 	decoder.MaxThreads = int32(runtime.NumCPU())
 	decoder.StrictFlags = 0
 
+	if limits.Strict {
+		decoder.StrictFlags = avifStrictEnabled
+	}
+
+	if limits.MaxPixels > 0 {
+		decoder.ImageSizeLimit = limits.MaxPixels
+	}
+
+	if limits.MaxDimension > 0 {
+		decoder.ImageDimensionLimit = limits.MaxDimension
+	}
+
+	if limits.MaxFrames > 0 {
+		decoder.ImageCountLimit = limits.MaxFrames
+	}
+
 	defer avifDecoderDestroy(decoder)
 
 	if !avifDecoderSetIOMemory(decoder, data) {
@@ -44,6 +60,7 @@ func decodeDynamic(r io.Reader, configOnly, decodeAll bool) (*AVIF, image.Config
 
 	cfg.Width = int(decoder.Image.Width)
 	cfg.Height = int(decoder.Image.Height)
+	depth := decoder.Image.Depth
 
 	cfg.ColorModel = color.RGBAModel
 	if decoder.Image.Depth > 8 {
@@ -71,7 +88,20 @@ func decodeDynamic(r io.Reader, configOnly, decodeAll bool) (*AVIF, image.Config
 		rgb.ChromaUpsampling = avifChromaUpsamplingFastest
 	}
 
-	for avifDecoderNextImage(decoder) {
+	for {
+		res := avifDecoderNextImage(decoder)
+		if res == avifResultNoImagesRemaining {
+			break
+		}
+
+		if res != avifResultOk {
+			return nil, cfg, fmt.Errorf("%w: %s", ErrDecode, toStr(decoder.Diag))
+		}
+
+		if int(decoder.Image.Width) != cfg.Width || int(decoder.Image.Height) != cfg.Height || decoder.Image.Depth != depth {
+			return nil, cfg, ErrDecode
+		}
+
 		if !avifRGBImageAllocatePixels(&rgb) {
 			return nil, cfg, ErrDecode
 		}
@@ -368,9 +398,8 @@ func avifDecoderParse(decoder *avifDecoder) bool {
 	return ret == 0
 }
 
-func avifDecoderNextImage(decoder *avifDecoder) bool {
-	ret := _avifDecoderNextImage(decoder)
-	return ret == 0
+func avifDecoderNextImage(decoder *avifDecoder) int {
+	return _avifDecoderNextImage(decoder)
 }
 
 func avifRGBImageSetDefaults(rgb *avifRGBImage, img *avifImage) {

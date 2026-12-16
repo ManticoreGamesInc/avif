@@ -13,7 +13,7 @@ var (
 	dynamicErr = fmt.Errorf("avif: dynamic disabled")
 )
 
-func decodeDynamic(r io.Reader, configOnly, decodeAll bool) (*AVIF, image.Config, error) {
+func decodeDynamic(r io.Reader, configOnly, decodeAll bool, limits DecodeLimits) (*AVIF, image.Config, error) {
 	return nil, image.Config{}, dynamicErr
 }
 

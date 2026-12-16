@@ -27,7 +27,7 @@ import (
 //go:embed lib/avif.wasm.gz
 var avifWasm []byte
 
-func decode(r io.Reader, configOnly, decodeAll bool) (*AVIF, image.Config, error) {
+func decode(r io.Reader, configOnly, decodeAll bool, limits DecodeLimits) (*AVIF, image.Config, error) {
 	initOnce()
 
 	var cfg image.Config
@@ -74,7 +74,13 @@ func decode(r io.Reader, configOnly, decodeAll bool) (*AVIF, image.Config, error
 	depthPtr := res[0] + 8
 	countPtr := res[0] + 12
 
-	res, err = _decode.Call(ctx, inPtr, uint64(inSize), 1, 0, widthPtr, heightPtr, depthPtr, countPtr, 0, 0)
+	strict := 0
+	if limits.Strict {
+		strict = 1
+	}
+
+	res, err = _decode.Call(ctx, inPtr, uint64(inSize), 1, 0, uint64(limits.MaxPixels), uint64(limits.MaxDimension), uint64(limits.MaxFrames),
+		uint64(strict), widthPtr, heightPtr, depthPtr, countPtr, 0, 0, 0)
 	if err != nil {
 		return nil, cfg, fmt.Errorf("decode: %w", err)
 	}
@@ -125,6 +131,10 @@ func decode(r io.Reader, configOnly, decodeAll bool) (*AVIF, image.Config, error
 		outSize = size * int(count)
 	}
 
+	if outSize > math.MaxInt32 {
+		return nil, cfg, ErrDecode
+	}
+
 	res, err = _alloc.Call(ctx, uint64(outSize))
 	if err != nil {
 		return nil, cfg, fmt.Errorf("alloc: %w", err)
@@ -149,7 +159,8 @@ func decode(r io.Reader, configOnly, decodeAll bool) (*AVIF, image.Config, error
 		all = 1
 	}
 
-	res, err = _decode.Call(ctx, inPtr, uint64(inSize), 0, uint64(all), widthPtr, heightPtr, depthPtr, countPtr, delayPtr, outPtr)
+	res, err = _decode.Call(ctx, inPtr, uint64(inSize), 0, uint64(all), uint64(limits.MaxPixels), uint64(limits.MaxDimension), uint64(limits.MaxFrames),
+		uint64(strict), widthPtr, heightPtr, depthPtr, countPtr, delayPtr, outPtr, uint64(outSize))
 	if err != nil {
 		return nil, cfg, fmt.Errorf("decode: %w", err)
 	}

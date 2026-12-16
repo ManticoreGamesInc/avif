@@ -3,18 +3,31 @@
 
 #include "avif/avif.h"
 
-int decode(uint8_t *avif_in, int avif_in_size, int config_only, int decode_all, uint32_t *width, uint32_t *height, uint32_t *depth, uint32_t *count, uint8_t *delay, uint8_t *out);
+int decode(uint8_t *avif_in, int avif_in_size, int config_only, int decode_all, uint32_t size_limit, uint32_t dimension_limit, uint32_t count_limit, int strict, uint32_t *width, uint32_t *height, uint32_t *depth, uint32_t *count, uint8_t *delay, uint8_t *out, int out_size);
 uint8_t* encode(uint8_t *rgb_in, int width, int height, size_t *size, int quality, int quality_alpha, int speed, int chroma, int lossless);
 uint8_t* encode_animation(uint8_t *frames, int width, int height, int count, int *delays, int loop_count, int quality, int quality_alpha, int speed, int chroma, int lossless, size_t *size);
 
-int decode(uint8_t *avif_in, int avif_in_size, int config_only, int decode_all, uint32_t *width, uint32_t *height,
-    uint32_t *depth, uint32_t *count, uint8_t *delay, uint8_t *out) {
+int decode(uint8_t *avif_in, int avif_in_size, int config_only, int decode_all, uint32_t size_limit, uint32_t dimension_limit,
+    uint32_t count_limit, int strict, uint32_t *width, uint32_t *height, uint32_t *depth, uint32_t *count, uint8_t *delay,
+    uint8_t *out, int out_size) {
 
     avifDecoder *decoder = avifDecoderCreate();
     decoder->ignoreExif = 1;
     decoder->ignoreXMP = 1;
     decoder->maxThreads = 1;
-    decoder->strictFlags = 0;
+    decoder->strictFlags = strict ? AVIF_STRICT_ENABLED : 0;
+
+    if(size_limit) {
+        decoder->imageSizeLimit = size_limit;
+    }
+
+    if(dimension_limit) {
+        decoder->imageDimensionLimit = dimension_limit;
+    }
+
+    if(count_limit) {
+        decoder->imageCountLimit = count_limit;
+    }
 
     avifResult result = avifDecoderSetIOMemory(decoder, avif_in, avif_in_size);
     if(result != AVIF_RESULT_OK) {
@@ -52,7 +65,12 @@ int decode(uint8_t *avif_in, int avif_in_size, int config_only, int decode_all, 
         rgb.chromaUpsampling = AVIF_CHROMA_UPSAMPLING_FASTEST;
     }
 
-    while(avifDecoderNextImage(decoder) == AVIF_RESULT_OK) {
+    while((result = avifDecoderNextImage(decoder)) == AVIF_RESULT_OK) {
+        if(decoder->image->width != *width || decoder->image->height != *height || decoder->image->depth != *depth) {
+            avifDecoderDestroy(decoder);
+            return 0;
+        }
+
         result = avifRGBImageAllocatePixels(&rgb);
         if(result != AVIF_RESULT_OK) {
             avifDecoderDestroy(decoder);
@@ -66,7 +84,13 @@ int decode(uint8_t *avif_in, int avif_in_size, int config_only, int decode_all, 
             return 0;
         }
 
-        int buf_size = rgb.rowBytes * rgb.height;
+        uint64_t buf_size = (uint64_t)rgb.rowBytes * rgb.height;
+        if(buf_size*(decoder->imageIndex+1) > (uint64_t)out_size) {
+            avifRGBImageFreePixels(&rgb);
+            avifDecoderDestroy(decoder);
+            return 0;
+        }
+
         memcpy(out + buf_size*decoder->imageIndex, rgb.pixels, buf_size);
 
         memcpy(delay + sizeof(double)*decoder->imageIndex, &decoder->imageTiming.duration, sizeof(double));
@@ -80,7 +104,7 @@ int decode(uint8_t *avif_in, int avif_in_size, int config_only, int decode_all, 
     }
 
     avifDecoderDestroy(decoder);
-    return 1;
+    return result == AVIF_RESULT_NO_IMAGES_REMAINING;
 }
 
 uint8_t* encode(uint8_t *rgb_in, int width, int height, size_t *size, int quality, int quality_alpha, int speed, int chroma, int lossless) {
