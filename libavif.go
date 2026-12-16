@@ -291,177 +291,175 @@ l0:
 	m.___wasi_init_tp()
 	___wasm_call_ctors()
 }
-func (m *module) Xdecode(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9 int32) int32 {
-	var v10, v11, v12 int32
+func (m *module) Xdecode(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14 int32) int32 {
+	var v15, v16 int32
+	var v17, v18 int64
 	t0 := m.___stack_pointer
-	v10 = t0 - i32(64)
-	m.___stack_pointer = v10
-	v11 = i32(0)
+	v15 = t0 - i32(64)
+	m.___stack_pointer = v15
 	t1 := m._avifDecoderCreate()
-	v12 = t1
-	store32(m.memory[int64(uint32(v12))+40:], uint32(i32(0)))
-	store32(m.memory[int64(uint32(v12))+4:], uint32(i32(1)))
-	store64(m.memory[int64(uint32(v12))+20:], uint64(i64(0x100000001)))
-	{
-		t2 := m._avifDecoderSetIOMemory(v12, v0, v1)
-		if t2 != 0 {
-			goto l0
-		}
-		t3 := m._avifDecoderParse(v12)
-		if t3 != 0 {
-			goto l0
-		}
-		t4 := int32(load32(m.memory[int64(uint32(v12))+44:]))
-		t5 := v4
-		v11 = t4
-		t6 := int32(load32(m.memory[uint32(v11):]))
-		store32(m.memory[uint32(t5):], uint32(t6))
-		t7 := int32(load32(m.memory[int64(uint32(v11))+4:]))
-		store32(m.memory[uint32(v5):], uint32(t7))
-		t8 := int32(load32(m.memory[int64(uint32(v11))+8:]))
-		store32(m.memory[uint32(v6):], uint32(t8))
-		t9 := int32(load32(m.memory[int64(uint32(v12))+52:]))
-		store32(m.memory[uint32(v7):], uint32(t9))
-		if v2 == 0 {
-			goto l1
-		}
-		m._avifDecoderDestroy(v12)
-		v11 = i32(1)
+	v16 = t1
+	store32(m.memory[int64(uint32(v16))+4:], uint32(i32(1)))
+	store64(m.memory[int64(uint32(v16))+20:], uint64(i64(0x100000001)))
+	t3 := v16
+	p2 := i32(0)
+	if v7 != 0 {
+		p2 = i32(7)
+	}
+	store32(m.memory[int64(uint32(t3))+40:], uint32(p2))
+	if v4 == 0 {
+		goto l0
+	}
+	store32(m.memory[int64(uint32(v16))+28:], uint32(v4))
+l0:
+	if v5 == 0 {
+		goto l1
+	}
+	store32(m.memory[int64(uint32(v16))+32:], uint32(v5))
+l1:
+	if v6 == 0 {
 		goto l2
-	l1:
-		m._avifRGBImageSetDefaults(v10+i32(12), v11)
-		store32(m.memory[int64(uint32(v10))+44:], uint32(i32(1)))
-		store32(m.memory[int64(uint32(v10))+52:], uint32(i32(1)))
-		{
-			t10 := int32(load32(m.memory[int64(uint32(v12))+44:]))
-			t11 := int32(load32(m.memory[int64(uint32(t10))+8:]))
-			if uint32(t11) < uint32(i32(9)) {
-				goto l3
-			}
-			store32(m.memory[int64(uint32(v10))+20:], uint32(i32(16)))
+	}
+	store32(m.memory[int64(uint32(v16))+36:], uint32(v6))
+l2:
+	{
+		t4 := m._avifDecoderSetIOMemory(v16, v0, v1)
+		if t4 != 0 {
+			goto l3
 		}
-	l3:
+		t5 := m._avifDecoderParse(v16)
+		if t5 != 0 {
+			goto l3
+		}
+		t6 := int32(load32(m.memory[int64(uint32(v16))+44:]))
+		t7 := v8
+		v6 = t6
+		t8 := int32(load32(m.memory[uint32(v6):]))
+		store32(m.memory[uint32(t7):], uint32(t8))
+		t9 := int32(load32(m.memory[int64(uint32(v6))+4:]))
+		store32(m.memory[uint32(v9):], uint32(t9))
+		t10 := int32(load32(m.memory[int64(uint32(v6))+8:]))
+		store32(m.memory[uint32(v10):], uint32(t10))
+		t11 := int32(load32(m.memory[int64(uint32(v16))+52:]))
+		store32(m.memory[uint32(v11):], uint32(t11))
 		{
+			if v2 != 0 {
+				goto l4
+			}
+			m._avifRGBImageSetDefaults(v15+i32(12), v6)
+			store32(m.memory[int64(uint32(v15))+44:], uint32(i32(1)))
+			store32(m.memory[int64(uint32(v15))+52:], uint32(i32(1)))
 			{
-				{
-					if v3 == 0 {
-						goto l4
-					}
-					t12 := int32(load32(m.memory[int64(uint32(v12))+52:]))
-					if t12 < i32(2) {
-						goto l4
-					}
-					store32(m.memory[int64(uint32(v10))+28:], uint32(i32(1)))
+				t12 := int32(load32(m.memory[int64(uint32(v16))+44:]))
+				t13 := int32(load32(m.memory[int64(uint32(t12))+8:]))
+				if uint32(t13) < uint32(i32(9)) {
 					goto l5
 				}
-			l4:
+				store32(m.memory[int64(uint32(v15))+20:], uint32(i32(16)))
+			}
+		l5:
+			{
 				if v3 == 0 {
 					goto l6
 				}
-			l5:
-				v11 = i32(1)
-				t13 := m._avifDecoderNextImage(v12)
-				if t13 != 0 {
-					goto l0
+				t14 := int32(load32(m.memory[int64(uint32(v16))+52:]))
+				if t14 < i32(2) {
+					goto l6
 				}
-			l11:
-				{
-					{
-						t14 := m._avifRGBImageAllocatePixels(v10 + i32(12))
-						if t14 == 0 {
-							goto l7
-						}
-						v11 = i32(0)
-						goto l0
-					}
-				l7:
-					{
-						t15 := int32(load32(m.memory[int64(uint32(v12))+44:]))
-						t16 := m._avifImageYUVToRGB(t15, v10+i32(12))
-						if t16 == 0 {
-							goto l8
-						}
-						v11 = i32(0)
-						goto l9
-					}
-				l8:
-					{
-						t17 := int32(load32(m.memory[int64(uint32(v10))+16:]))
-						t18 := int32(load32(m.memory[int64(uint32(v10))+60:]))
-						v1 = t17 * t18
-						if v1 == 0 {
-							goto l10
-						}
-						t19 := int32(load32(m.memory[int64(uint32(v12))+48:]))
-						t20 := int32(load32(m.memory[int64(uint32(v10))+56:]))
-						memory_copy(m.memory, uint32(v9+v1*t19), uint32(t20), uint32(v1))
-					}
-				l10:
-					t21 := int32(load32(m.memory[int64(uint32(v12))+48:]))
-					t22 := int64(load64(m.memory[int64(uint32(v12))+88:]))
-					store64(m.memory[uint32(v8+t21<<3):], uint64(t22))
-					m._avifRGBImageFreePixels(v10 + i32(12))
-					t23 := m._avifDecoderNextImage(v12)
-					if t23 == 0 {
-						goto l11
-					}
-					goto l0
-				}
+				store32(m.memory[int64(uint32(v15))+28:], uint32(i32(1)))
 			}
 		l6:
+			v17 = int64(v14)
+		l11:
 			{
-				t24 := m._avifDecoderNextImage(v12)
-				if t24 == 0 {
-					goto l12
+				t15 := m._avifDecoderNextImage(v16)
+				v6 = t15
+				if v6 != 0 {
+					goto l7
 				}
-				v11 = i32(1)
-				goto l0
-			}
-		l12:
-			{
-				t25 := m._avifRGBImageAllocatePixels(v10 + i32(12))
-				if t25 == 0 {
-					goto l13
+				t16 := int32(load32(m.memory[int64(uint32(v16))+44:]))
+				v6 = t16
+				t17 := int32(load32(m.memory[uint32(v6):]))
+				t18 := int32(load32(m.memory[uint32(v8):]))
+				if t17 != t18 {
+					goto l3
 				}
-				v11 = i32(0)
-				goto l0
-			}
-		l13:
-			{
-				t26 := int32(load32(m.memory[int64(uint32(v12))+44:]))
-				t27 := m._avifImageYUVToRGB(t26, v10+i32(12))
-				if t27 == 0 {
-					goto l14
+				t19 := int32(load32(m.memory[int64(uint32(v6))+4:]))
+				t20 := int32(load32(m.memory[uint32(v9):]))
+				if t19 != t20 {
+					goto l3
 				}
-				v11 = i32(0)
-				goto l9
-			}
-		l14:
-			{
-				t28 := int32(load32(m.memory[int64(uint32(v10))+16:]))
-				t29 := int32(load32(m.memory[int64(uint32(v10))+60:]))
-				v11 = t28 * t29
-				if v11 == 0 {
-					goto l15
+				t21 := int32(load32(m.memory[int64(uint32(v6))+8:]))
+				t22 := int32(load32(m.memory[uint32(v10):]))
+				if t21 != t22 {
+					goto l3
 				}
-				t30 := int32(load32(m.memory[int64(uint32(v12))+48:]))
-				t31 := int32(load32(m.memory[int64(uint32(v10))+56:]))
-				memory_copy(m.memory, uint32(v9+v11*t30), uint32(t31), uint32(v11))
+				t23 := m._avifRGBImageAllocatePixels(v15 + i32(12))
+				if t23 != 0 {
+					goto l3
+				}
+				{
+					t24 := int32(load32(m.memory[int64(uint32(v16))+44:]))
+					t25 := m._avifImageYUVToRGB(t24, v15+i32(12))
+					if t25 == 0 {
+						goto l8
+					}
+					m._avifRGBImageFreePixels(v15 + i32(12))
+					goto l3
+				}
+			l8:
+				{
+					t26 := int64(load32(m.memory[int64(uint32(v15))+16:]))
+					t27 := int64(load32(m.memory[int64(uint32(v15))+60:]))
+					v18 = t26 * t27
+					t28 := int32(load32(m.memory[int64(uint32(v16))+48:]))
+					t29 := v18
+					v5 = t28
+					if uint64(t29*int64(v5+i32(1))) <= uint64(v17) {
+						goto l9
+					}
+					m._avifRGBImageFreePixels(v15 + i32(12))
+					goto l3
+				}
+			l9:
+				{
+					v6 = int32(v18)
+					if v6 == 0 {
+						goto l10
+					}
+					t30 := int32(load32(m.memory[int64(uint32(v15))+56:]))
+					memory_copy(m.memory, uint32(v13+v5*v6), uint32(t30), uint32(v6))
+				}
+			l10:
+				t31 := int32(load32(m.memory[int64(uint32(v16))+48:]))
+				t32 := int64(load64(m.memory[int64(uint32(v16))+88:]))
+				store64(m.memory[uint32(v12+t31<<3):], uint64(t32))
+				m._avifRGBImageFreePixels(v15 + i32(12))
+				if v3 == 0 {
+					goto l4
+				}
+				goto l11
 			}
-		l15:
-			t32 := int32(load32(m.memory[int64(uint32(v12))+48:]))
-			t33 := int64(load64(m.memory[int64(uint32(v12))+88:]))
-			store64(m.memory[uint32(v8+t32<<3):], uint64(t33))
-			v11 = i32(1)
+		l7:
+			m._avifDecoderDestroy(v16)
+			var p33 int32
+			if v6 == i32(16) {
+				p33 = 1
+			}
+			v16 = p33
+			goto l12
 		}
-	l9:
-		m._avifRGBImageFreePixels(v10 + i32(12))
+	l4:
+		m._avifDecoderDestroy(v16)
+		v16 = i32(1)
+		goto l12
 	}
-l0:
-	m._avifDecoderDestroy(v12)
-l2:
-	m.___stack_pointer = v10 + i32(64)
-	return v11
+l3:
+	m._avifDecoderDestroy(v16)
+	v16 = i32(0)
+l12:
+	m.___stack_pointer = v15 + i32(64)
+	return v16
 }
 func (m *module) Xencode(v0, v1, v2, v3, v4, v5, v6, v7, v8 int32) int32 {
 	var v9 int32
