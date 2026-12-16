@@ -16,6 +16,7 @@ import (
 
 func decode(r io.Reader, configOnly, decodeAll bool, limits DecodeLimits) (ret *AVIF, cfg image.Config, err error) {
 	mod := newModule()
+	mod.limitMemory(limits.MaxMemory)
 
 	defer func() {
 		if e := recover(); e != nil {
@@ -35,6 +36,9 @@ func decode(r io.Reader, configOnly, decodeAll bool, limits DecodeLimits) (ret *
 	inSize := len(data)
 
 	inPtr := mod.Xmalloc(int32(inSize))
+	if inPtr == 0 {
+		return nil, cfg, ErrDecode
+	}
 	defer mod.Xfree(inPtr)
 
 	ok := mod.write(inPtr, data)
@@ -43,6 +47,9 @@ func decode(r io.Reader, configOnly, decodeAll bool, limits DecodeLimits) (ret *
 	}
 
 	ptr := mod.Xmalloc(4 * 4)
+	if ptr == 0 {
+		return nil, cfg, ErrDecode
+	}
 	defer mod.Xfree(ptr)
 
 	widthPtr := ptr
@@ -108,6 +115,9 @@ func decode(r io.Reader, configOnly, decodeAll bool, limits DecodeLimits) (ret *
 	}
 
 	outPtr := mod.Xmalloc(int32(outSize))
+	if outPtr == 0 {
+		return nil, cfg, ErrDecode
+	}
 	defer mod.Xfree(outPtr)
 
 	delaySize := 8
@@ -116,6 +126,9 @@ func decode(r io.Reader, configOnly, decodeAll bool, limits DecodeLimits) (ret *
 	}
 
 	delayPtr := mod.Xmalloc(int32(delaySize))
+	if delayPtr == 0 {
+		return nil, cfg, ErrDecode
+	}
 	defer mod.Xfree(delayPtr)
 
 	all := int32(0)
@@ -330,6 +343,15 @@ func newModule() *module {
 	mod.X_initialize()
 
 	return mod
+}
+
+// limitMemory caps memory growth at maxBytes, rounded down to whole pages and never below the current size.
+func (m *module) limitMemory(maxBytes uint64) {
+	if maxBytes == 0 {
+		return
+	}
+
+	m.maxMem = max(int64(min(maxBytes>>16, uint64(m.maxMem))), int64(len(m.memory))>>16)
 }
 
 func (m *module) write(ptr int32, data []byte) bool {

@@ -65,6 +65,8 @@ type DecodeLimits struct {
 	MaxFrames uint32
 	// Strict enables the libavif strict checks, false keeps them off.
 	Strict bool
+	// MaxMemory is the maximum wasm memory in bytes, zero means 4 GiB (wasm2go backend only).
+	MaxMemory uint64
 }
 
 // avifMaxHeaderSize bounds the prefix read to find dimensions without decoding.
