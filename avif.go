@@ -37,7 +37,7 @@ const DefaultQuality = 60
 // DefaultSpeed is the default speed encoding parameter.
 const DefaultSpeed = 10
 
-// Options are the encoding parameters.
+// Options are the encoding and decoding parameters.
 type Options struct {
 	// Quality in the range [0,100]. Default is 60.
 	Quality int
@@ -51,28 +51,47 @@ type Options struct {
 	Lossless bool
 	// AutoRotate applies the irot/imir orientation to the decoded image (Decode/DecodeAll only).
 	AutoRotate bool
+	// Limits bounds what the decoder accepts (Decode/DecodeAll only).
+	Limits DecodeLimits
+}
+
+// DecodeLimits are the decoding limits, zero limits mean the libavif default.
+type DecodeLimits struct {
+	// MaxPixels is the maximum number of pixels in an image or frame.
+	MaxPixels uint32
+	// MaxDimension is the maximum width or height of an image or frame.
+	MaxDimension uint32
+	// MaxFrames is the maximum number of frames.
+	MaxFrames uint32
+	// Strict enables the libavif strict checks, false keeps them off.
+	Strict bool
 }
 
 // avifMaxHeaderSize bounds the prefix read to find dimensions without decoding.
 const avifMaxHeaderSize = 1 << 18
 
-func doDecode(r io.Reader, configOnly, decodeAll bool) (*AVIF, image.Config, error) {
+func doDecode(r io.Reader, configOnly, decodeAll bool, limits DecodeLimits) (*AVIF, image.Config, error) {
 	if dynamic {
-		return decodeDynamic(r, configOnly, decodeAll)
+		return decodeDynamic(r, configOnly, decodeAll, limits)
 	}
 
-	return decode(r, configOnly, decodeAll)
+	return decode(r, configOnly, decodeAll, limits)
 }
 
 // Decode reads a AVIF image from r; pass Options{AutoRotate: true} to apply the orientation.
 func Decode(r io.Reader, opts ...Options) (image.Image, error) {
+	var limits DecodeLimits
+	if len(opts) > 0 {
+		limits = opts[0].Limits
+	}
+
 	if len(opts) > 0 && opts[0].AutoRotate {
 		data, err := io.ReadAll(r)
 		if err != nil {
 			return nil, fmt.Errorf("avif: read: %w", err)
 		}
 
-		ret, _, err := doDecode(bytes.NewReader(data), false, false)
+		ret, _, err := doDecode(bytes.NewReader(data), false, false, limits)
 		if err != nil {
 			return nil, err
 		}
@@ -82,7 +101,7 @@ func Decode(r io.Reader, opts ...Options) (image.Image, error) {
 		return applyOrientation(ret.Image[0], props.orientation), nil
 	}
 
-	ret, _, err := doDecode(r, false, false)
+	ret, _, err := doDecode(r, false, false, limits)
 	if err != nil {
 		return nil, err
 	}
@@ -106,7 +125,7 @@ func DecodeConfig(r io.Reader) (image.Config, error) {
 		return image.Config{ColorModel: cm, Width: props.width, Height: props.height}, nil
 	}
 
-	_, cfg, err := doDecode(io.MultiReader(bytes.NewReader(prefix), r), true, false)
+	_, cfg, err := doDecode(io.MultiReader(bytes.NewReader(prefix), r), true, false, DecodeLimits{})
 	if err != nil {
 		return image.Config{}, err
 	}
@@ -116,13 +135,18 @@ func DecodeConfig(r io.Reader) (image.Config, error) {
 
 // DecodeAll reads a AVIF image from r; pass Options{AutoRotate: true} to orient each frame.
 func DecodeAll(r io.Reader, opts ...Options) (*AVIF, error) {
+	var limits DecodeLimits
+	if len(opts) > 0 {
+		limits = opts[0].Limits
+	}
+
 	if len(opts) > 0 && opts[0].AutoRotate {
 		data, err := io.ReadAll(r)
 		if err != nil {
 			return nil, fmt.Errorf("avif: read: %w", err)
 		}
 
-		ret, _, err := doDecode(bytes.NewReader(data), false, true)
+		ret, _, err := doDecode(bytes.NewReader(data), false, true, limits)
 		if err != nil {
 			return nil, err
 		}
@@ -137,7 +161,7 @@ func DecodeAll(r io.Reader, opts ...Options) (*AVIF, error) {
 		return ret, nil
 	}
 
-	ret, _, err := doDecode(r, false, true)
+	ret, _, err := doDecode(r, false, true, limits)
 	if err != nil {
 		return nil, err
 	}
@@ -292,6 +316,11 @@ const (
 	avifRangeFull                  = 1
 
 	avifRepetitionCountInfinite = -1
+
+	avifResultOk                = 0
+	avifResultNoImagesRemaining = 16
+
+	avifStrictEnabled = 7
 )
 
 func imageToRGBA(src image.Image) *image.RGBA {

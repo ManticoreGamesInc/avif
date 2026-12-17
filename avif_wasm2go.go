@@ -14,7 +14,7 @@ import (
 	"unsafe"
 )
 
-func decode(r io.Reader, configOnly, decodeAll bool) (ret *AVIF, cfg image.Config, err error) {
+func decode(r io.Reader, configOnly, decodeAll bool, limits DecodeLimits) (ret *AVIF, cfg image.Config, err error) {
 	mod := newModule()
 
 	defer func() {
@@ -50,7 +50,13 @@ func decode(r io.Reader, configOnly, decodeAll bool) (ret *AVIF, cfg image.Confi
 	depthPtr := ptr + 8
 	countPtr := ptr + 12
 
-	res := mod.Xdecode(inPtr, int32(inSize), 1, 0, widthPtr, heightPtr, depthPtr, countPtr, 0, 0)
+	strict := int32(0)
+	if limits.Strict {
+		strict = 1
+	}
+
+	res := mod.Xdecode(inPtr, int32(inSize), 1, 0, int32(limits.MaxPixels), int32(limits.MaxDimension), int32(limits.MaxFrames), strict,
+		widthPtr, heightPtr, depthPtr, countPtr, 0, 0, 0)
 	if res == 0 {
 		return nil, cfg, ErrDecode
 	}
@@ -97,7 +103,15 @@ func decode(r io.Reader, configOnly, decodeAll bool) (ret *AVIF, cfg image.Confi
 		outSize = size * int(count)
 	}
 
+	if outSize > math.MaxInt32 {
+		return nil, cfg, ErrDecode
+	}
+
 	outPtr := mod.Xmalloc(int32(outSize))
+	if outPtr == 0 {
+		return nil, cfg, ErrDecode
+	}
+
 	defer mod.Xfree(outPtr)
 
 	delaySize := 8
@@ -106,6 +120,10 @@ func decode(r io.Reader, configOnly, decodeAll bool) (ret *AVIF, cfg image.Confi
 	}
 
 	delayPtr := mod.Xmalloc(int32(delaySize))
+	if delayPtr == 0 {
+		return nil, cfg, ErrDecode
+	}
+
 	defer mod.Xfree(delayPtr)
 
 	all := int32(0)
@@ -113,7 +131,8 @@ func decode(r io.Reader, configOnly, decodeAll bool) (ret *AVIF, cfg image.Confi
 		all = 1
 	}
 
-	res = mod.Xdecode(inPtr, int32(inSize), 0, all, widthPtr, heightPtr, depthPtr, countPtr, delayPtr, outPtr)
+	res = mod.Xdecode(inPtr, int32(inSize), 0, all, int32(limits.MaxPixels), int32(limits.MaxDimension), int32(limits.MaxFrames), strict,
+		widthPtr, heightPtr, depthPtr, countPtr, delayPtr, outPtr, int32(outSize))
 	if res == 0 {
 		return nil, cfg, ErrDecode
 	}
